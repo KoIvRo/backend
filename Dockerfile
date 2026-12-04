@@ -19,6 +19,7 @@ RUN addgroup -S app && adduser -S app -G app
 COPY --from=builder /server /server
 COPY --from=builder /migrate /migrate
 COPY --from=builder /seed /seed
+COPY --from=builder /app/web /web
 
 USER app
 

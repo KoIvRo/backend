@@ -1,5 +1,7 @@
 {
   "base_url": "http://localhost:8000",
+  "frontend_url": "http://localhost:8000",
+  "realtime": { "type": "sse", "path": "/api/events" },
   "resource": "classes",
   "id_field": "id",
   "text_field": "name",
@@ -84,5 +86,19 @@
     "expect_status": 409
   },
   "stats_path": "/api/classes/stats",
-  "openapi_path": "/openapi.json"
+  "openapi_path": "/openapi.json",
+  "auth": {
+    "scheme": "basic",
+    "register_path": "/auth/register",
+    "login_path": "/auth/login",
+    "me_path": "/auth/me",
+    "login_field": "username",
+    "password_field": "password",
+    "token_field": "access_token",
+    "owner_field": "owner_id",
+    "admin": {
+      "username": "admin",
+      "password": "admin-test-pass"
+    }
+  }
 }

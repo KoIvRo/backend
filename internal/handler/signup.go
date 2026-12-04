@@ -70,6 +70,7 @@ func (h *Handler) CreateSignup(w http.ResponseWriter, r *http.Request) {
 	)
 
 	writeJSON(w, http.StatusCreated, created)
+	h.events.Publish("signup_created", created)
 }
 
 func (h *Handler) ListSignups(w http.ResponseWriter, r *http.Request) {
