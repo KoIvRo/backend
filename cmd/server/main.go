@@ -101,6 +101,8 @@ func main() {
 	apidocs.Register(mux)
 
 	mux.HandleFunc("GET /health", handler.Health)
+	mux.Handle("GET /api/events", api.Events())
+	mux.Handle("GET /", http.FileServer(http.Dir("web")))
 	mux.HandleFunc("POST /auth/register", auth.Register)
 	mux.HandleFunc("POST /auth/login", auth.Login)
 	mux.HandleFunc("GET /auth/me", auth.Required(auth.Me))
@@ -120,7 +122,7 @@ func main() {
 		"address", "http://localhost:8000",
 	)
 
-	if err := http.ListenAndServe(":8000", handler.LoggingMiddleware(logger, mux)); err != nil {
+	if err := http.ListenAndServe(":8000", handler.LoggingMiddleware(logger, handler.SecurityHeaders(mux))); err != nil {
 		logger.Error(
 			"server_stopped",
 			"event", "server_stopped",

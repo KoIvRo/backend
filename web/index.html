@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Фитнес-клуб · занятия</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Фитнес-клуб</h1>
+      <p>Расписание групповых занятий</p>
+    </div>
+    <div id="identity">Гость</div>
+  </header>
+
+  <main>
+    <section class="panel" id="auth-panel">
+      <h2>Вход</h2>
+      <form id="login-form">
+        <label>Логин<input name="username" required autocomplete="username"></label>
+        <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+        <button>Войти</button>
+      </form>
+      <button id="logout" hidden>Выйти</button>
+    </section>
+
+    <p id="message" role="alert" aria-live="polite"></p>
+
+    <section id="list-view">
+      <div class="row">
+        <h2>Занятия</h2>
+        <button id="refresh">Обновить</button>
+      </div>
+      <div id="classes" class="grid"></div>
+
+      <section class="panel" id="create-panel" hidden>
+        <h2>Новое занятие</h2>
+        <form id="create-form" class="class-form">
+          <label>Название<input name="name" required></label>
+          <label>Тренер<input name="trainer" required></label>
+          <label>Начало<input name="starts_at" type="datetime-local" required></label>
+          <label>Мест<input name="capacity" type="number" min="1" required></label>
+          <button>Создать</button>
+        </form>
+      </section>
+    </section>
+
+    <section id="detail-view" hidden>
+      <button id="back">← К списку</button>
+      <h2 id="detail-title"></h2>
+      <p id="detail-info"></p>
+
+      <section class="panel" id="edit-panel" hidden>
+        <h3>Редактировать</h3>
+        <form id="edit-form" class="class-form">
+          <label>Название<input name="name" required></label>
+          <label>Тренер<input name="trainer" required></label>
+          <label>Начало<input name="starts_at" type="datetime-local" required></label>
+          <label>Мест<input name="capacity" type="number" min="1" required></label>
+          <button>Сохранить</button>
+        </form>
+        <button id="delete">Удалить занятие</button>
+      </section>
+
+      <h3>Записанные клиенты</h3>
+      <div id="signups"></div>
+      <section class="panel" id="signup-panel" hidden>
+        <h3>Записать клиента</h3>
+        <form id="signup-form">
+          <label>Имя<input name="client" required></label>
+          <label>Телефон<input name="phone" required></label>
+          <button>Добавить запись</button>
+        </form>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

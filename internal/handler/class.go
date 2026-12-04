@@ -18,6 +18,7 @@ type Handler struct {
 	stats   repository.ClassStatsRepository
 	signups repository.SignupRepository
 	logger  *slog.Logger
+	events  *Events
 }
 
 func New(
@@ -31,6 +32,7 @@ func New(
 		stats:   stats,
 		signups: signups,
 		logger:  logger,
+		events:  NewEvents(),
 	}
 }
 
@@ -85,6 +87,7 @@ func (h *Handler) CreateClass(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logClass("class_created", created)
+	h.events.Publish("class_created", created)
 
 	writeJSON(w, http.StatusCreated, created)
 }
@@ -204,6 +207,7 @@ func (h *Handler) DeleteClass(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logClass("class_deleted", class)
+	h.events.Publish("class_deleted", class)
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -254,6 +258,7 @@ func (h *Handler) ReplaceClass(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logClass("class_replaced", updated)
+	h.events.Publish("class_updated", updated)
 
 	writeJSON(w, http.StatusOK, updated)
 }
@@ -319,6 +324,7 @@ func (h *Handler) UpdateClass(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logClass("class_updated", updated)
+	h.events.Publish("class_updated", updated)
 
 	writeJSON(w, http.StatusOK, updated)
 }
