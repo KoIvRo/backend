@@ -244,7 +244,7 @@ GET /api/classes?q=йог
 
 Сервис `reports` — отдельное Go-приложение с HTTP endpoint статистики. Backend запрашивает `http://reports:8001`; если сервис не отвечает, `GET /api/classes/stats` возвращает 503. Redis кэширует этот endpoint на 30 секунд: первый ответ содержит `X-Cache: MISS`, следующий — `HIT`. Создание, изменение и удаление занятий и создание записи сбрасывают ключ статистики. Kafka topic `signups` получает событие `signup_created`; отдельный сервис `notifier` читает его и пишет событие в stdout. Остановка `reports` проверяется через `docker compose stop reports`.
 
-Переменные окружения заданы в `.env.example`; локальный `.env` не коммитится. Для проверки API запускаются `go test ./...`. Workflow GitHub Actions для backcheck находится в `.github/workflows/backcheck.yml`. Контракт автоматической проверки — `contract.json`; публичного URL нет, потому что публичный деплой не входит в эту работу. Примеры запросов к интерфейсу и API через прокси находятся в конце `requests.http` и используют адрес `http://localhost:8080`.
+Переменные окружения заданы в `.env.example`; локальный `.env` не коммитится. Для проверки API запускаются `go test ./...`. Workflow GitHub Actions для backcheck находится в `.github/workflows/backcheck.yml`; он запускает `backcheck --lab 5 --all --ci`. Проверяющая утилита сама читает `contract.json` из корня проекта. Публичного URL нет, потому что публичный деплой не входит в эту работу. Примеры запросов к интерфейсу и API через прокси находятся в конце `requests.http` и используют адрес `http://localhost:8080`.
 
 ### Ответы на вопросы к лабе 5
 

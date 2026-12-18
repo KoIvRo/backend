@@ -123,7 +123,11 @@ func main() {
 		"address", "http://localhost:8000",
 	)
 
-	if err := http.ListenAndServe(":8000", handler.LoggingMiddleware(logger, handler.SecurityHeaders(mux))); err != nil {
+	frontendOrigin := os.Getenv("FRONTEND_ORIGIN")
+	if frontendOrigin == "" {
+		frontendOrigin = "http://localhost:8080"
+	}
+	if err := http.ListenAndServe(":8000", handler.LoggingMiddleware(logger, handler.SecurityHeaders(handler.CORSMiddleware(frontendOrigin, mux)))); err != nil {
 		logger.Error(
 			"server_stopped",
 			"event", "server_stopped",
