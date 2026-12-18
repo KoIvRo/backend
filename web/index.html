@@ -4,32 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Фитнес-клуб · занятия</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/style.css?v=3">
+  <script src="/app.js?v=3" defer></script>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Фитнес-клуб</h1>
-      <p>Расписание групповых занятий</p>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">ФК</div>
+        <div>
+          <p class="eyebrow">FITNESS CLUB</p>
+          <h1>Фитнес-клуб</h1>
+          <p>Расписание групповых занятий</p>
+        </div>
+      </div>
+      <div id="identity" class="identity-pill">Гость</div>
     </div>
-    <div id="identity">Гость</div>
   </header>
 
   <main>
-    <section class="panel" id="auth-panel">
-      <h2>Вход</h2>
+    <section class="panel auth-panel" id="auth-panel">
+      <div class="auth-heading">
+        <span class="section-kicker">ЛИЧНЫЙ КАБИНЕТ</span>
+        <h2>Добро пожаловать</h2>
+      </div>
       <form id="login-form">
         <label>Логин<input name="username" required autocomplete="username"></label>
         <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
         <button>Войти</button>
       </form>
+      <button id="show-register" type="button" class="link-button">Нет аккаунта? Зарегистрироваться</button>
+      <form id="register-form" hidden>
+        <label>Новый логин<input name="username" required autocomplete="username"></label>
+        <label>Пароль<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+        <label>Повтор пароля<input name="password_confirm" type="password" required minlength="8" autocomplete="new-password"></label>
+        <button>Зарегистрироваться</button>
+      </form>
+      <button id="show-login" type="button" class="link-button" hidden>Уже есть аккаунт? Войти</button>
       <button id="logout" hidden>Выйти</button>
     </section>
 
     <p id="message" role="alert" aria-live="polite"></p>
 
     <section id="list-view">
+      <section class="panel stats-panel" aria-labelledby="stats-heading">
+        <div class="row">
+          <div>
+            <h2 id="stats-heading">Посещаемость</h2>
+            <p class="muted">Занятия с наибольшим числом записей</p>
+          </div>
+          <button id="refresh-stats" type="button">Обновить</button>
+        </div>
+        <p id="stats-status" class="muted" aria-live="polite">Загрузка статистики…</p>
+        <ol id="stats-list" class="stats-list"></ol>
+      </section>
       <div class="row">
         <h2>Занятия</h2>
         <button id="refresh">Обновить</button>

@@ -65,6 +65,7 @@ func main() {
 	classRepository := repository.NewPostgresClassRepository(pool)
 	signupRepository := repository.NewPostgresSignupRepository(pool)
 	api := handler.New(classRepository, classRepository, signupRepository, logger)
+	api.Configure(handler.NewRedisCacheFromEnv(), handler.NewNotifierFromEnv(logger), os.Getenv("REPORTS_URL"))
 	users := &repository.UserRepository{Pool: pool}
 	secret := os.Getenv("JWT_SECRET")
 	if secret == "" {

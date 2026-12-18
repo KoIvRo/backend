@@ -3,6 +3,7 @@ const element = (id) => document.getElementById(id);
 let token = sessionStorage.getItem('fitness_token');
 let currentUser = null;
 let selectedClass = null;
+let registerMode = false;
 
 const errorMessages = {
   400: 'Проверьте заполнение полей.',
@@ -70,7 +71,10 @@ function showAuthState() {
   element('identity').textContent = currentUser
     ? `Вы вошли: ${currentUser.username}`
     : 'Гость';
-  element('login-form').hidden = Boolean(currentUser);
+  element('login-form').hidden = Boolean(currentUser) || registerMode;
+  element('register-form').hidden = Boolean(currentUser) || !registerMode;
+  element('show-register').hidden = Boolean(currentUser) || registerMode;
+  element('show-login').hidden = Boolean(currentUser) || !registerMode;
   element('logout').hidden = !currentUser;
   element('create-panel').hidden = !currentUser;
   element('signup-panel').hidden = !currentUser;
@@ -130,6 +134,40 @@ async function loadClasses() {
   }
 }
 
+async function loadStats() {
+  const status = element('stats-status');
+  const list = element('stats-list');
+  status.textContent = 'Загрузка статистики…';
+  list.replaceChildren();
+  try {
+    const response = await fetch('/api/classes/stats', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const stats = await response.json();
+    if (!response.ok) {
+      const explanation = errorMessages[response.status] || 'Ошибка сервера.';
+      throw new Error(stats?.error ? `${explanation} (${stats.error})` : explanation);
+    }
+    if (!Array.isArray(stats) || stats.length === 0) {
+      list.replaceChildren();
+      status.textContent = 'Пока нет данных о записях.';
+      return;
+    }
+    for (const item of stats) {
+      const row = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = item.name;
+      const count = document.createElement('strong');
+      count.textContent = `${item.signup_count} ${item.signup_count === 1 ? 'запись' : item.signup_count >= 2 && item.signup_count <= 4 ? 'записи' : 'записей'}`;
+      row.append(name, count);
+      list.append(row);
+    }
+    status.textContent = `Статистика обновлена · кэш: ${response.headers.get('X-Cache') || 'недоступен'}.`;
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
 async function openClass(id) {
   try {
     const item = await apiRequest(`/api/classes/${id}`);
@@ -159,6 +197,7 @@ async function openClass(id) {
     form.elements.starts_at.value = localDateTime(item.starts_at);
 
     showAuthState();
+    loadStats();
     showMessage('');
   } catch (error) {
     showMessage(error.message);
@@ -173,18 +212,57 @@ function backToList() {
 }
 
 // Формы входа и изменений.
+async function signIn(credentials) {
+  const result = await apiRequest('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(credentials),
+  });
+  token = result.access_token;
+  sessionStorage.setItem('fitness_token', token);
+  registerMode = false;
+  await loadCurrentUser();
+}
+
+element('show-register').addEventListener('click', () => {
+  registerMode = true;
+  showAuthState();
+  showMessage('');
+});
+
+element('show-login').addEventListener('click', () => {
+  registerMode = false;
+  showAuthState();
+  showMessage('');
+});
+
 element('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   try {
     const credentials = Object.fromEntries(new FormData(event.target));
-    const result = await apiRequest('/auth/login', {
+    await signIn(credentials);
+    showMessage('Вход выполнен.');
+  } catch (error) {
+    showMessage(error.message);
+  }
+});
+
+element('register-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(event.target));
+  if (fields.password !== fields.password_confirm) {
+    showMessage('Пароли не совпадают.');
+    return;
+  }
+
+  const credentials = { username: fields.username.trim(), password: fields.password };
+  try {
+    await apiRequest('/auth/register', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
-    token = result.access_token;
-    sessionStorage.setItem('fitness_token', token);
-    await loadCurrentUser();
-    showMessage('Вход выполнен.');
+    event.target.reset();
+    await signIn(credentials);
+    showMessage('Аккаунт создан. Вы вошли.');
   } catch (error) {
     showMessage(error.message);
   }
@@ -254,6 +332,7 @@ element('signup-form').addEventListener('submit', async (event) => {
 });
 
 element('refresh').addEventListener('click', loadClasses);
+element('refresh-stats').addEventListener('click', loadStats);
 element('back').addEventListener('click', backToList);
 
 // Второе окно получает событие и перечитывает данные без F5.
@@ -261,9 +340,11 @@ const events = new EventSource('/api/events');
 for (const type of ['class_created', 'class_updated', 'class_deleted', 'signup_created']) {
   events.addEventListener(type, () => {
     loadClasses();
+    loadStats();
     if (selectedClass) openClass(selectedClass.id);
   });
 }
 
 loadCurrentUser();
 loadClasses();
+loadStats();

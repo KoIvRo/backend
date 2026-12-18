@@ -1,9 +1,10 @@
-@base = http://localhost:8000
+@base = http://localhost:8080
 
 ### Сервис жив?
 GET {{base}}/health
 
 ### Создать групповое занятие (Иван)
+# @name createIvan
 POST {{base}}/api/classes
 Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
 Content-Type: application/json
@@ -16,6 +17,7 @@ Content-Type: application/json
 }
 
 ### Групповое занятие (Дмитрий)
+# @name createDmitry
 POST {{base}}/api/classes
 Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
 Content-Type: application/json
@@ -31,10 +33,10 @@ Content-Type: application/json
 GET {{base}}/api/classes
 
 ### Получить одно занятие
-GET {{base}}/api/classes/1
+GET {{base}}/api/classes/{{createIvan.response.body.$.id}}
 
 ### Полностью заменить занятие
-PUT {{base}}/api/classes/1
+PUT {{base}}/api/classes/{{createIvan.response.body.$.id}}
 Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
 Content-Type: application/json
 
@@ -46,18 +48,18 @@ Content-Type: application/json
 }
 
 ### Частично изменить занятие
-PATCH {{base}}/api/classes/1
+PATCH {{base}}/api/classes/{{createIvan.response.body.$.id}}
 Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
 Content-Type: application/json
 
 { "capacity": 50 }
 
 ### Удалить занятие
-DELETE {{base}}/api/classes/1
+DELETE {{base}}/api/classes/{{createIvan.response.body.$.id}}
 Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
 
 ### После удаления должен быть 404
-GET {{base}}/api/classes/1
+GET {{base}}/api/classes/{{createIvan.response.body.$.id}}
 
 ### Сломанный JSON, должен быть 400
 POST {{base}}/api/classes
@@ -96,8 +98,21 @@ GET {{base}}/api/classes?q=йог
 ### Самые посещаемые занятия
 GET {{base}}/api/classes/stats
 
+# @name createSignupClass
+POST {{base}}/api/classes
+Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
+Content-Type: application/json
+
+{
+  "name": "Тест записи",
+  "trainer": "Анна",
+  "starts_at": "2026-11-02T18:30:00+10:00",
+  "capacity": 1
+}
+
 ### Записать клиента на занятие
-POST {{base}}/api/classes/40/signups
+# @name firstSignup
+POST {{base}}/api/classes/{{createSignupClass.response.body.$.id}}/signups
 Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
 Content-Type: application/json
 
@@ -107,10 +122,10 @@ Content-Type: application/json
 }
 
 ### Список записей на занятие
-GET {{base}}/api/classes/1/signups
+GET {{base}}/api/classes/{{createSignupClass.response.body.$.id}}/signups
 
 ### Повторная запись клиента, должен быть 409
-POST {{base}}/api/classes/1/signups
+POST {{base}}/api/classes/{{createSignupClass.response.body.$.id}}/signups
 Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
 Content-Type: application/json
 
@@ -226,3 +241,40 @@ Content-Type: application/json
 ### Администратор удаляет чужое занятие: 204 (выполнить последним)
 DELETE {{base}}/api/classes/{{createAlice.response.body.$.id}}
 Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
+
+### Лаба 5 — вход через Nginx и страница
+GET {{base}}/
+
+### Лаба 5 — статистика (выполнить два раза: MISS, затем HIT)
+GET {{base}}/api/classes/stats
+
+### Лаба 5 — создать занятие для проверки reports и Kafka
+# @name createLab5
+POST {{base}}/api/classes
+Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
+Content-Type: application/json
+
+{
+  "name": "Лаба 5: события",
+  "trainer": "Анна",
+  "starts_at": "2026-11-02T18:30:00+10:00",
+  "capacity": 10
+}
+
+### Лаба 5 — отправить событие в Kafka, затем найти bc-requests-demo в docker compose logs notifier
+POST {{base}}/api/classes/{{createLab5.response.body.$.id}}/signups
+Authorization: Basic YWRtaW46YWRtaW4tdGVzdC1wYXNz
+Content-Type: application/json
+
+{
+  "client": "bc-requests-demo",
+  "phone": "+79990001122"
+}
+
+### Лаба 5 — статистика после записи (данные и кэш обновлены)
+GET {{base}}/api/classes/stats
+
+### В терминале перед следующим запросом выполни: docker compose stop reports
+GET {{base}}/api/classes/stats
+
+### После ответа 503 выполни в терминале: docker compose start reports

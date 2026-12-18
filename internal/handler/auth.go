@@ -67,7 +67,6 @@ func (a *Auth) Required(next http.HandlerFunc) http.HandlerFunc {
 			if key != "" {
 				a.failed(key)
 			}
-			w.Header().Set("WWW-Authenticate", "Basic realm=fitness")
 			writeError(w, 401, "unauthorized", "")
 			return
 		}
@@ -129,9 +128,12 @@ func (a *Auth) Register(w http.ResponseWriter, r *http.Request) {
 func (a *Auth) Me(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, CurrentUser(r)) }
 func (a *Auth) Login(w http.ResponseWriter, r *http.Request) {
 	key := a.attemptKey(r)
-	if a.limited(key) {
-		writeError(w, 429, "too many login attempts", "")
-		return
+	if r.Header.Get("Authorization") != "" && key == "" {
+		host, _, splitErr := net.SplitHostPort(r.RemoteAddr)
+		if splitErr != nil {
+			host = r.RemoteAddr
+		}
+		key = host
 	}
 	var u repository.User
 	var err error
@@ -145,16 +147,23 @@ func (a *Auth) Login(w http.ResponseWriter, r *http.Request) {
 		if json.NewDecoder(r.Body).Decode(&body) != nil {
 			err = errors.New("invalid credentials")
 		} else {
-			key = r.RemoteAddr + ":" + body.Username
+			host, _, splitErr := net.SplitHostPort(r.RemoteAddr)
+			if splitErr != nil {
+				host = r.RemoteAddr
+			}
+			key = host + ":" + body.Username
 			u, err = a.Users.ByUsername(r.Context(), body.Username)
 			if err == nil && bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(body.Password)) != nil {
 				err = errors.New("invalid credentials")
 			}
 		}
 	}
+	if key != "" && a.limited(key) {
+		writeError(w, 429, "too many login attempts", "")
+		return
+	}
 	if err != nil {
 		a.failed(key)
-		w.Header().Set("WWW-Authenticate", "Basic realm=fitness")
 		writeError(w, 401, "unauthorized", "")
 		return
 	}

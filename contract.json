@@ -1,11 +1,11 @@
 {
   "base_url": "http://localhost:8000",
-  "frontend_url": "http://localhost:8000",
-  "realtime": { "type": "sse", "path": "/api/events" },
+  "frontend_url": "http://localhost:8080",
+  "api_prefix": "/api",
   "resource": "classes",
   "id_field": "id",
   "text_field": "name",
-  "missing_id": "999999",
+  "missing_id": "999999999",
   "list_key": null,
   "create": {
     "name": "Йога",
@@ -13,75 +13,31 @@
     "starts_at": "2026-11-02T18:30:00+10:00",
     "capacity": 15
   },
-  "update": {
-    "capacity": 20
-  },
+  "update": { "capacity": 20 },
   "required_field": "name",
   "errors": [
-    {
-      "body": {
-        "name": ""
-      },
-      "field": "name"
-    },
-    {
-      "body": {
-        "trainer": ""
-      },
-      "field": "trainer"
-    },
-    {
-      "body": {
-        "starts_at": null
-      },
-      "field": "starts_at"
-    },
-    {
-      "body": {
-        "capacity": 0
-      },
-      "field": "capacity"
-    }
+    { "body": { "name": "" }, "field": "name" },
+    { "body": { "trainer": "" }, "field": "trainer" },
+    { "body": { "starts_at": null }, "field": "starts_at" },
+    { "body": { "capacity": 0 }, "field": "capacity" }
   ],
-  "filter": {
-    "param": "trainer",
-    "value": "Анна",
-    "other": "Иван"
-  },
-  "search": {
-    "param": "q",
-    "field": "name"
-  },
+  "filter": { "param": "trainer", "value": "Анна", "other": "Иван" },
+  "search": { "param": "q", "field": "name" },
   "child": {
     "resource": "signups",
-    "create": {
-      "client": "Иванов",
-      "phone": "+79990001122"
-    },
+    "create": { "client": "Иванов", "phone": "+79990001122" },
     "parent_field": "class_id"
   },
   "rule": {
     "description": "Нельзя записаться, если на занятии нет свободных мест",
-    "parent": {
-      "capacity": 1
-    },
+    "parent": { "capacity": 1 },
     "setup": [
-      {
-        "method": "POST",
-        "path": "/api/classes/{id}/signups",
-        "body": {
-          "client": "Иванов",
-          "phone": "+79990001122"
-        }
-      }
+      { "method": "POST", "path": "/api/classes/{id}/signups", "body": { "client": "Иванов", "phone": "+79990001122" } }
     ],
     "violate": {
       "method": "POST",
       "path": "/api/classes/{id}/signups",
-      "body": {
-        "client": "Петров",
-        "phone": "+79990002233"
-      }
+      "body": { "client": "Петров", "phone": "+79990002233" }
     },
     "expect_status": 409
   },
@@ -96,9 +52,23 @@
     "password_field": "password",
     "token_field": "access_token",
     "owner_field": "owner_id",
-    "admin": {
-      "username": "admin",
-      "password": "admin-test-pass"
+    "admin": { "username": "admin", "password": "admin-test-pass" }
+  },
+  "compose_service": "backend",
+  "second_service": {
+    "name": "reports",
+    "trigger": { "method": "GET", "path": "/api/classes/stats" },
+    "expect_when_down": [502, 503, 504]
+  },
+  "proxy_url": "http://localhost:8080",
+  "cache": { "path": "/api/classes/stats", "header": "X-Cache" },
+  "broker": {
+    "consumer": "notifier",
+    "trigger": {
+      "method": "POST",
+      "path": "/api/classes/{id}/signups",
+      "body": { "client": "bc-{tag}", "phone": "+79990001122" }
     }
-  }
+  },
+  "public_url": null
 }
