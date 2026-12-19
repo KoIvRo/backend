@@ -60,6 +60,12 @@ func (h *Handler) CreateSignup(w http.ResponseWriter, r *http.Request) {
 		writeInternalServerError(w)
 		return
 	}
+	if h.redis != nil {
+		h.redis.Invalidate(r.Context())
+	}
+	if h.notifier != nil {
+		h.notifier.Publish(r.Context(), map[string]any{"event": "signup_created", "signup": created})
+	}
 
 	h.logger.Info(
 		"signup_created",
@@ -70,6 +76,7 @@ func (h *Handler) CreateSignup(w http.ResponseWriter, r *http.Request) {
 	)
 
 	writeJSON(w, http.StatusCreated, created)
+	h.events.Publish("signup_created", created)
 }
 
 func (h *Handler) ListSignups(w http.ResponseWriter, r *http.Request) {
